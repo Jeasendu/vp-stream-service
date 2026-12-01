@@ -1,16 +1,36 @@
-# VideoPipe（video_pipe）
+# VP Stream Service（vp-stream-service）
 
-节点化视频分析服务：**拉流 → YOLOv11 检测 → 质心跟踪 → 中文 OSD → 事件出口 → RTMP 推流**。
+## 项目描述
 
-配套静态控制台在 [`frontend/`](frontend/README.md)：服务启动后浏览器打开 **`http://127.0.0.1:8085/console/`**（与 WSL 中的 `vp_service` 同源）。可开停流、切模型、看 `/streams` 健康状态，并用 SSE/WebSocket 收事件。
+**VP Stream Service**（仓库名 `vp-stream-service`）是一套面向安防 / 交通等场景的 **多路实时视频分析服务**：从 RTSP/RTMP 拉流，经 YOLOv11（ONNX Runtime）检测与质心跟踪，把画框图再推回 RTMP，同时落盘事件图并通过 HTTP / SSE / WebSocket 对外广播。
+
+核心链路：
+
+```text
+拉流 → YOLOv11 检测 → 质心跟踪 → OSD 画框 → 事件出口 → RTMP 推流
+```
 
 | 能力 | 说明 |
 | --- | --- |
-| 多路并发 | 每个 `output_url` 一路独立管线；可同模或异模 |
-| 多模型 | `models/` 目录扫描；同流可热切换（flag2） |
-| 中文 OSD | `.names` 里的 UTF-8 类别名画到推流画面 |
-| 事件出口 | 存图 + JSON，经 WebSocket / SSE / HTTP 轮询 |
-业务范围：**检测 + 跟踪**（ROI / 过线 / 聚集 / 测速 / 逆行等未纳入本子集）。
+| 多路并发 | 每个 `output_url` 一路独立管线，可同模或异模并行 |
+| 多模型热切 | 扫描 `models/*.onnx` + `.names`；运行中可 flag2 热切权重 |
+| OSD | 推流画面叠加检测框与类别标签（有 freetype 时支持中文） |
+| 事件出口 | 按节拍存图 + JSON；支持 SSE / WebSocket / HTTP 轮询 |
+| Web 控制台 | [`frontend/`](frontend/README.md) 静态页，挂载于 `/console/`：开停流、预览、切模型、看事件 |
+| GPU 路径 | 具备 NVDEC/NVENC 时，解码→推理→画框→编码尽量留在 GPU |
+
+提供两个入口程序：
+
+- **`vp_service`**：多路 HTTP 服务（本仓库主用法），默认 `:8085` + WS `:9100`
+- **`vp_relay`**：单路命令行演示，无控制面
+
+业务范围聚焦 **检测 + 跟踪**（ROI / 过线 / 聚集 / 测速 / 逆行等未纳入）。节点化设计继承自开源框架 [VideoPipe](https://github.com/sherlockchou86/video_pipe_c)，详见文末[致谢与许可](#致谢与许可)。
+
+服务启动后打开控制台：
+
+```text
+http://127.0.0.1:8085/console/
+```
 
 ---
 
@@ -83,7 +103,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 
 # 准备模型：./models/<id>.onnx + 同名 .names（每行一个中文类别）
-# 在 video_pipe 目录启动（这样才能找到 ./frontend、./models）
+# 在仓库根目录启动（这样才能找到 ./frontend、./models）
 ./build/vp_service 8085
 ```
 
@@ -358,7 +378,7 @@ cmake --build build -j
 ## 源码结构
 
 ```text
-video_pipe/
+vp-stream-service/
 ├── frontend/        # Web 控制台（/console/）
 ├── nodes/           # 协议与基础节点（src/des、rtsp/rtmp/udp…）
 ├── inference/       # YOLOv11 ONNX Runtime（支持 reload）
@@ -386,7 +406,7 @@ video_pipe/
 
 ## 致谢与许可
 
-本仓库在开源项目 **[VideoPipe](https://github.com/sherlockchou86/video_pipe_c)**（[官网](http://www.videopipe.cool) / [中文说明](https://github.com/sherlockchou86/video_pipe_c/blob/master/README_CN.md)）之上构建：保留其节点化管线与协议节点思路，并扩展为多路 `vp_service`、YOLOv11（ONNX Runtime）、事件出口与 [`frontend/`](frontend/README.md) Web 控制台。
+本仓库（[Jeasendu/vp-stream-service](https://github.com/Jeasendu/vp-stream-service)）在开源项目 **[VideoPipe](https://github.com/sherlockchou86/video_pipe_c)**（[官网](http://www.videopipe.cool) / [中文说明](https://github.com/sherlockchou86/video_pipe_c/blob/master/README_CN.md)）之上构建：保留其节点化管线与协议节点思路，并扩展为多路 `vp_service`、YOLOv11（ONNX Runtime）、事件出口与 [`frontend/`](frontend/README.md) Web 控制台。
 
 感谢 **VideoPipe** 作者及社区的贡献。若本项目对你有帮助，也请支持上游：[Star video_pipe_c](https://github.com/sherlockchou86/video_pipe_c)。
 

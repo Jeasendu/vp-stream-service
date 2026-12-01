@@ -1,6 +1,23 @@
-# VideoPipe 前端控制台
+# VP Stream Service 前端控制台
 
-静态页，无构建步骤。由 `vp_service` 挂载到 **`/console/`**。
+## 项目描述
+
+本目录是 **[VP Stream Service](https://github.com/Jeasendu/vp-stream-service)**（`vp-stream-service`）的 Web 控制台：在浏览器里管理「拉流 → YOLOv11 检测 → 质心跟踪 → OSD 画框 → 事件出口 → RTMP 推流」整条管线。
+
+面向运维与联调场景，提供：
+
+- **开流 / 停流**：填写拉流地址、推流基址、`task_id`、可选模型与设备 SN
+- **多路状态**：查看每路健康度、FPS、延迟、实际 `push_url`
+- **画面预览**：每路输出流的 MJPEG 预览窗口（画框图）
+- **模型管理**：浏览 `models/` 目录；对运行中的流热切模型
+- **跟踪开关**：按路开启 / 关闭质心跟踪
+- **事件流**：通过 SSE（默认）或 WebSocket 实时查看检测事件与缩略图
+
+技术形态为纯静态页（`index.html` + `app.js` + `styles.css`），**无构建步骤**；由 `vp_service` 挂载到 **`/console/`**，与 HTTP API 同源访问最稳妥。
+
+仓库整体能力与编译说明见上级 [`README.md`](../README.md)。上游节点化框架致谢见文末。
+
+---
 
 ## 访问（服务已在 WSL 跑着时）
 
