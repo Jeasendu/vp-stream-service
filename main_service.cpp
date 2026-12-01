@@ -18,7 +18,7 @@
 /*
  * vp_service — 多路业务入口
  *
- * 端口：HTTP :8085（可改） / WS :9100（VP_WS_PORT） / SSE /sse|/events
+ * 端口：HTTP :8000（可改） / WS :9000（VP_WS_PORT） / SSE /sse|/events
  * 管线：flag0 开流 → yolo → track → draw → event_sink → rtmp
  * 控制：flag1 停流 / flag2 热切模型 / flag7 跟踪；多路键 = output_url
  *
@@ -31,7 +31,7 @@ namespace {
 }
 
 int main(int argc, char* argv[]) {
-    const int port = (argc >= 2) ? std::atoi(argv[1]) : 8085;
+    const int port = (argc >= 2) ? std::atoi(argv[1]) : 8000;
     const std::string model = (argc >= 3) ? argv[2] : "./models/models_vehicle.onnx";
 
     VP_SET_LOG_INCLUDE_CODE_LOCATION(false);
@@ -55,7 +55,7 @@ int main(int argc, char* argv[]) {
 #endif
     gst_init(&argc, &argv);
 
-    const int ws_port = (std::getenv("VP_WS_PORT") ? std::atoi(std::getenv("VP_WS_PORT")) : 9100);
+    const int ws_port = (std::getenv("VP_WS_PORT") ? std::atoi(std::getenv("VP_WS_PORT")) : 9000);
     vp_services::EventHub::instance().start(ws_port);
 
     // 与 vp_relay 相同：自动选 NVDEC/NVENC；环境变量可覆盖。

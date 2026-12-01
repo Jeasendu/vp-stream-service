@@ -24,7 +24,7 @@
 在 **Windows 浏览器**打开（WSL2 一般会转发 localhost 端口）：
 
 ```text
-http://127.0.0.1:8085/console/
+http://127.0.0.1:8000/console/
 ```
 
 页面会自动用当前主机作为 API 地址，并连接：
@@ -34,13 +34,13 @@ http://127.0.0.1:8085/console/
 | 健康 / 流 / 模型 | `GET /health` `/streams` `/models` |
 | 画面预览 | `GET /mjpeg?output_url=…`（控制台每路窗口）；`GET /preview?output_url=…` 单帧 JPEG |
 | 开停流 / 切模型 / 跟踪 | `POST /` flag 0/1/2/7 |
-| 事件 | 默认 **SSE** `GET /sse`；可选 WS `:9100` |
+| 事件 | 默认 **SSE** `GET /sse`；可选 WS `:9000` |
 
-若从别的机器访问，把页眉「服务地址」改成 WSL 的 IP，例如 `http://172.x.x.x:8085`。
+若从别的机器访问，把页眉「服务地址」改成 WSL 的 IP，例如 `http://172.x.x.x:8000`。
 
 ## 本地文件调试
 
-也可直接打开 `index.html`，服务地址填 `http://127.0.0.1:8085` 后点「连接」。  
+也可直接打开 `index.html`，服务地址填 `http://127.0.0.1:8000` 后点「连接」。  
 服务端已开 CORS；若仍 `Failed to fetch`，优先用同源页 `/console/`（浏览器对 `file://` 限制更严）。
 
 ## 环境变量

@@ -22,7 +22,7 @@ namespace vp_services {
     public:
         struct Options {
             std::string host = "0.0.0.0";
-            int port = 8085;
+            int port = 8000;
             std::string default_model = "./models/models_vehicle.onnx";  ///< flag0 未指定模型时用
             std::string decoder;   ///< 透传给各路 Options；空=节点默认
             std::string encoder;

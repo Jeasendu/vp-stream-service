@@ -31,7 +31,7 @@ namespace vp_nodes {
             std::string task_id;
             std::string output_url;
             std::string device_sn;
-            std::string image_url_prefix = "http://127.0.0.1:8085/files";
+            std::string image_url_prefix = "http://127.0.0.1:8000/files";
             double save_interval_sec = 10.0;   ///< 落盘节拍（秒）
             int push_interval_ms = 10000;      ///< 推送节拍（毫秒）；存图时也会推
             bool enabled = true;

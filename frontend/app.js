@@ -5,7 +5,7 @@
 
   const state = {
     apiBase: "",
-    wsPort: 9100,
+    wsPort: 9000,
     models: [],
     streams: [],
     activeOutput: "",
@@ -21,7 +21,7 @@
       if (port) return `${protocol}//${hostname}:${port}`;
       return `${protocol}//${hostname}`;
     }
-    return "http://127.0.0.1:8085";
+    return "http://127.0.0.1:8000";
   }
 
   function normalizeBase(raw) {
@@ -227,7 +227,7 @@
 
     try {
       const h = await apiGet("/health");
-      state.wsPort = h.ws_port || 9100;
+      state.wsPort = h.ws_port || 9000;
       setHealth(true, `已连接 · HTTP ok · WS :${state.wsPort}`);
       await refreshModels();
       await refreshStreams();

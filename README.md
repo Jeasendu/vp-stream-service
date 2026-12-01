@@ -21,7 +21,7 @@
 
 提供两个入口程序：
 
-- **`vp_service`**：多路 HTTP 服务（本仓库主用法），默认 `:8085` + WS `:9100`
+- **`vp_service`**：多路 HTTP 服务（本仓库主用法），默认 `:8000` + WS `:9000`
 - **`vp_relay`**：单路命令行演示，无控制面
 
 业务范围聚焦 **检测 + 跟踪**（ROI / 过线 / 聚集 / 测速 / 逆行等未纳入）。节点化设计继承自开源框架 [VideoPipe](https://github.com/sherlockchou86/video_pipe_c)，详见文末[致谢与许可](#致谢与许可)。
@@ -29,7 +29,7 @@
 服务启动后打开控制台：
 
 ```text
-http://127.0.0.1:8085/console/
+http://127.0.0.1:8000/console/
 ```
 
 ---
@@ -55,7 +55,7 @@ http://127.0.0.1:8085/console/
 | 程序 | 用途 | 启动 |
 | --- | --- | --- |
 | `vp_relay` | 单路演示，无 HTTP | `./vp_relay <拉流URL> <推流URL> [onnx]` |
-| `vp_service` | 多路服务（本文重点） | `./vp_service [端口=8085] [默认onnx]` |
+| `vp_service` | 多路服务（本文重点） | `./vp_service [端口=8000] [默认onnx]` |
 
 共享库：`build/libs/libvideo_pipe.so`。
 
@@ -63,8 +63,8 @@ http://127.0.0.1:8085/console/
 
 | 端口 | 用途 |
 | --- | --- |
-| `8085` | HTTP 控制、SSE、事件图片 |
-| `9100` | WebSocket 事件（可用 `VP_WS_PORT` 改） |
+| `8000` | HTTP 控制、SSE、事件图片 |
+| `9000` | WebSocket 事件（可用 `VP_WS_PORT` 改） |
 
 `Ctrl+C` / `SIGTERM` 会先停光所有流，再退出 HTTP / WS。
 
@@ -104,15 +104,15 @@ cmake --build build -j
 
 # 准备模型：./models/<id>.onnx + 同名 .names（每行一个中文类别）
 # 在仓库根目录启动（这样才能找到 ./frontend、./models）
-./build/vp_service 8085
+./build/vp_service 8000
 ```
 
-浏览器打开控制台：[`http://127.0.0.1:8085/console/`](http://127.0.0.1:8085/console/)
+浏览器打开控制台：[`http://127.0.0.1:8000/console/`](http://127.0.0.1:8000/console/)
 
 开一路流（也可用控制台表单）：
 
 ```bash
-curl -s -X POST http://127.0.0.1:8085/ \
+curl -s -X POST http://127.0.0.1:8000/ \
   -H 'Content-Type: application/json' \
   -d '{
     "flag": 0,
@@ -145,9 +145,9 @@ curl -s -X POST http://127.0.0.1:8085/ \
 查状态：
 
 ```bash
-curl -s http://127.0.0.1:8085/streams
-curl -s http://127.0.0.1:8085/health
-curl -s http://127.0.0.1:8085/models
+curl -s http://127.0.0.1:8000/streams
+curl -s http://127.0.0.1:8000/health
+curl -s http://127.0.0.1:8000/models
 ```
 
 ---
@@ -233,7 +233,7 @@ curl -s http://127.0.0.1:8085/models
 开流（已见上文）。同流切模型：
 
 ```bash
-curl -s -X POST http://127.0.0.1:8085/ \
+curl -s -X POST http://127.0.0.1:8000/ \
   -H 'Content-Type: application/json' \
   -d '{
     "flag": 2,
@@ -245,7 +245,7 @@ curl -s -X POST http://127.0.0.1:8085/ \
 第二路异模：
 
 ```bash
-curl -s -X POST http://127.0.0.1:8085/ \
+curl -s -X POST http://127.0.0.1:8000/ \
   -H 'Content-Type: application/json' \
   -d '{
     "flag": 0,
@@ -259,7 +259,7 @@ curl -s -X POST http://127.0.0.1:8085/ \
 关跟踪 / 停流：
 
 ```bash
-curl -s -X POST http://127.0.0.1:8085/ \
+curl -s -X POST http://127.0.0.1:8000/ \
   -H 'Content-Type: application/json' \
   -d '{
     "flag": 7,
@@ -267,7 +267,7 @@ curl -s -X POST http://127.0.0.1:8085/ \
     "track_enabled": false
   }'
 
-curl -s -X POST http://127.0.0.1:8085/ \
+curl -s -X POST http://127.0.0.1:8000/ \
   -H 'Content-Type: application/json' \
   -d '{"flag": 1, "output_url": "rtmp://live.example.com/live/out1"}'
 ```
@@ -280,7 +280,7 @@ curl -s -X POST http://127.0.0.1:8085/ \
 
 | 通道 | 地址 | 说明 |
 | --- | --- | --- |
-| WebSocket | `ws://<host>:9100/` | 文本帧 JSON；Linux 构建可用 |
+| WebSocket | `ws://<host>:9000/` | 文本帧 JSON；Linux 构建可用 |
 | SSE | `GET /sse`、`GET /events` | 全平台；带心跳 |
 | HTTP 轮询 | `GET /event/latest?output_url=...` | 与推送同结构 |
 | 图片 | `./{task_id}/{ms}.jpg`、`*_origin.jpg` | 经 `/files/...` 访问 |
@@ -295,7 +295,7 @@ curl -s -X POST http://127.0.0.1:8085/ \
 | `URL` / `origin_Url` / `Filesize` / `filePixels` | 标注图与原图 |
 | `base64_image` | 16×9 缩略图 Data URL |
 
-图片 URL 前缀由 `VP_EVENT_URL_PREFIX` 控制（默认 `http://127.0.0.1:8085/files`）。
+图片 URL 前缀由 `VP_EVENT_URL_PREFIX` 控制（默认 `http://127.0.0.1:8000/files`）。
 
 ---
 
@@ -331,7 +331,7 @@ models/
 | `VP_DECODER` | 覆盖拉流解码器（默认与 `vp_relay` 相同自动探测，优先 `nvh264dec`） |
 | `VP_ENCODER` | 覆盖推流编码器（默认自动探测，优先 `nvh264enc`） |
 | `VP_BITRATE` | 覆盖推流码率数值（单位随编码器） |
-| `VP_WS_PORT` | WebSocket 端口，默认 `9100` |
+| `VP_WS_PORT` | WebSocket 端口，默认 `9000` |
 | `VP_EVENT_URL_PREFIX` | 事件图片 URL 前缀 |
 | `VP_MODELS_DIR` | 模型目录，默认 `./models` |
 | `VP_CJK_FONT` | 中文 OSD 字体路径（Noto / 文泉驿等） |
