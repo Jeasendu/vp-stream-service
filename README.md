@@ -10,8 +10,6 @@
 | 多模型 | `models/` 目录扫描；同流可热切换（flag2） |
 | 中文 OSD | `.names` 里的 UTF-8 类别名画到推流画面 |
 | 事件出口 | 存图 + JSON，经 WebSocket / SSE / HTTP 轮询 |
-| 可选扩展 | MQTT + 地理投影（编译开关 `VP_WITH_MQTT`） |
-
 业务范围：**检测 + 跟踪**（ROI / 过线 / 聚集 / 测速 / 逆行等未纳入本子集）。
 
 ---
@@ -66,7 +64,6 @@ src(rtsp|rtmp) → yolo11_ort → box_draw → rtmp_des
 src(rtsp|rtmp)
   → yolo11_ort          # 可热切换权重
   → centroid_track      # 默认开；flag7 可关
-  → geo                 # 可选，需 VP_WITH_MQTT
   → box_draw            # 中文类别 OSD
   → event_sink          # 存图 + JSON 广播
   → rtmp_des            # 推流 URL = output_url + "_" + channel
@@ -202,8 +199,6 @@ curl -s http://127.0.0.1:8085/models
 | `1` | 停流 | `output_url` |
 | `2` | 同流热切模型 | `output_url` + 模型字段 |
 | `7` | 跟踪开关 | `output_url` + `track_enabled` 或 `enabled` |
-| `11` | MQTT（可选） | `mqtt_operation=get_status\|configure` |
-| `12` | 地理实时（可选） | `enabled`、`base_hfov`、`device_sn`… |
 
 **模型字段（flag0 / flag2）任选其一：**
 
@@ -275,7 +270,7 @@ curl -s -X POST http://127.0.0.1:8085/ \
 | 字段 | 说明 |
 | --- | --- |
 | `task_id` / `output_url` / `drone_id` / `date_time` | 任务与时间 |
-| `detections` | 框、类别、置信度；跟踪开时有 `track_id`；geo 有效时有经纬度 |
+| `detections` | 框、类别、置信度；跟踪开时有 `track_id` |
 | `counts` | 当前帧类别计数 |
 | `URL` / `origin_Url` / `Filesize` / `filePixels` | 标注图与原图 |
 | `base64_image` | 16×9 缩略图 Data URL |
@@ -320,9 +315,6 @@ models/
 | `VP_EVENT_URL_PREFIX` | 事件图片 URL 前缀 |
 | `VP_MODELS_DIR` | 模型目录，默认 `./models` |
 | `VP_CJK_FONT` | 中文 OSD 字体路径（Noto / 文泉驿等） |
-| `VP_MQTT_HOST` / `VP_MQTT_PORT` | MQTT 地址 |
-| `VP_MQTT_USER` / `VP_MQTT_PASS` | MQTT 鉴权 |
-| `VP_MQTT_SN` | 默认设备 SN |
 
 ---
 
@@ -339,7 +331,6 @@ models/
 | CUDA / cuDNN | Toolkit 12.8，cuDNN 9 |
 | ONNX Runtime | GPU C++ SDK，默认 `/opt/onnxruntime-gpu`（`-DVP_ORT_ROOT=`） |
 | FFmpeg | 可选（`-DVP_WITH_FFMPEG=ON`） |
-| MQTT / geo | 可选：`libmosquittopp-dev` `libmosquitto-dev` `libjsoncpp-dev` |
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -348,7 +339,6 @@ cmake --build build -j
 
 | CMake 选项 | 默认 | 说明 |
 | --- | --- | --- |
-| `VP_WITH_MQTT` | `ON` | 缺依赖时自动关闭并告警 |
 | `VP_WITH_FFMPEG` | `OFF` | 启用 `nodes/ffio` |
 | `VP_ORT_ROOT` | `/opt/onnxruntime-gpu` | ORT 安装根目录 |
 
@@ -373,9 +363,8 @@ video_pipe/
 ├── nodes/           # 协议与基础节点（src/des、rtsp/rtmp/udp…）
 ├── inference/       # YOLOv11 ONNX Runtime（支持 reload）
 ├── draw/            # 画框 + 中文文字
-├── business/        # 跟踪 / event_sink / 可选 geo
+├── business/        # 跟踪 / event_sink
 ├── services/        # StreamPipeline、HTTP、EventHub、ModelCatalog
-├── telemetry/       # MQTT（可选）
 ├── gpu/             # CUDA letterbox / NMS / NV12 画框（可选）
 ├── objects/         # frame_meta、detection
 ├── models/          # *.names 示例；*.onnx 需自行放置（见 models/README.md）
@@ -393,8 +382,6 @@ video_pipe/
 | HTTP | `services/http_api` |
 | WS / SSE | `services/event_hub` |
 | 事件存图 | `business/vp_event_sink_node` |
-| MQTT | `telemetry/mqtt_module` |
-| 地理投影 | `business/vp_geo_node` |
 
 
 ## 致谢与许可
@@ -409,4 +396,4 @@ video_pipe/
 
 - 已配置 [`.gitignore`](.gitignore)：不含 `build/`、`log/`、`*.onnx`、运行期 `*.jpg` 等
 - 大模型权重请按 [`models/README.md`](models/README.md) 自行分发，勿强行提交超大 ONNX
-- 勿提交含真实推流地址密钥、MQTT 密码的本地配置
+- 勿提交含真实推流密钥、账号密码的本地配置

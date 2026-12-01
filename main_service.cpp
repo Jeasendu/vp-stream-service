@@ -14,9 +14,6 @@
 #include "services/stream_pipeline.h"
 #include "utils/logger/vp_logger.h"
 #include "utils/vp_gst_codec.h"
-#ifdef VP_WITH_MQTT
-#include "telemetry/mqtt_module.h"
-#endif
 
 /*
  * vp_service — 多路业务入口
@@ -57,26 +54,6 @@ int main(int argc, char* argv[]) {
     }
 #endif
     gst_init(&argc, &argv);
-
-#ifdef VP_WITH_MQTT
-    // 启动时尝试连 MQTT；失败不阻断服务，可用 flag11 再配
-    {
-        mqtt_module::MQTTConfig mqtt_cfg;
-        if (const char* host = std::getenv("VP_MQTT_HOST")) mqtt_cfg.host = host;
-        if (const char* port = std::getenv("VP_MQTT_PORT")) mqtt_cfg.port = std::atoi(port);
-        if (const char* user = std::getenv("VP_MQTT_USER")) mqtt_cfg.username = user;
-        if (const char* pass = std::getenv("VP_MQTT_PASS")) mqtt_cfg.password = pass;
-        if (const char* sn = std::getenv("VP_MQTT_SN")) mqtt_cfg.target_device_sn = sn;
-        auto& mqtt = mqtt_module::getMQTTService();
-        mqtt.setConfig(mqtt_cfg);
-        if (mqtt.connect()) {
-            VP_INFO("[service] MQTT connected " + mqtt_cfg.host + ":" +
-                    std::to_string(mqtt_cfg.port));
-        } else {
-            VP_WARN("[service] MQTT connect failed, can reconfigure via flag11");
-        }
-    }
-#endif
 
     const int ws_port = (std::getenv("VP_WS_PORT") ? std::atoi(std::getenv("VP_WS_PORT")) : 9100);
     vp_services::EventHub::instance().start(ws_port);

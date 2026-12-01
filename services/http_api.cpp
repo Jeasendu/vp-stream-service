@@ -22,9 +22,6 @@
 #include "event_hub.h"
 #include "model_catalog.h"
 #include "stream_pipeline.h"
-#ifdef VP_WITH_MQTT
-#include "../telemetry/mqtt_module.h"
-#endif
 
 namespace vp_services {
 namespace {
@@ -49,13 +46,6 @@ bool json_get_bool(const std::string& body, const std::string& key, bool fallbac
     const std::regex re("\"" + key + "\"\\s*:\\s*(true|false)");
     std::smatch m;
     if (std::regex_search(body, m, re)) return m[1].str() == "true";
-    return fallback;
-}
-
-double json_get_double(const std::string& body, const std::string& key, double fallback) {
-    const std::regex re("\"" + key + "\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)");
-    std::smatch m;
-    if (std::regex_search(body, m, re)) return std::stod(m[1].str());
     return fallback;
 }
 
@@ -389,76 +379,6 @@ void HttpApi::start() {
                         "application/json");
                     return;
                 }
-
-#ifdef VP_WITH_MQTT
-                if (flag_num == 11) {
-                    const std::string op = json_get_string(body, "mqtt_operation");
-                    auto& mqtt = mqtt_module::getMQTTService();
-                    if (op == "get_status" || op.empty()) {
-                        const std::string sn = json_get_string(body, "device_sn");
-                        auto st = sn.empty() ? mqtt.getCurrentStatus() : mqtt.getCurrentStatus(sn);
-                        std::ostringstream oss;
-                        oss << "{\"status\":\"ok\",\"connected\":"
-                            << (mqtt.isConnected() ? "true" : "false")
-                            << ",\"device_sn\":\"" << json_escape(st.device_sn)
-                            << "\",\"online\":" << (st.is_online ? "true" : "false")
-                            << ",\"lat\":" << st.coordinates.latitude
-                            << ",\"lon\":" << st.coordinates.longitude
-                            << ",\"alt\":" << st.coordinates.altitude << "}";
-                        res.set_content(oss.str(), "application/json");
-                        return;
-                    }
-                    if (op == "configure" || op == "connect") {
-                        mqtt_module::MQTTConfig cfg = mqtt.getConfig();
-                        const std::string host = json_get_string(body, "host");
-                        if (!host.empty()) cfg.host = host;
-                        cfg.port = json_get_int(body, "port", cfg.port);
-                        const std::string user = json_get_string(body, "username");
-                        if (!user.empty()) cfg.username = user;
-                        const std::string pass = json_get_string(body, "password");
-                        if (!pass.empty()) cfg.password = pass;
-                        const std::string sn = json_get_string(body, "device_sn");
-                        if (!sn.empty()) cfg.target_device_sn = sn;
-                        mqtt.setConfig(cfg);
-                        if (!mqtt.isConnected()) mqtt.connect();
-                        if (!sn.empty()) {
-                            mqtt.switchDevice(sn);
-                            if (pipe->geo()) pipe->geo()->set_device_sn(sn);
-                        }
-                        res.set_content("{\"status\":\"mqtt_updated\"}", "application/json");
-                        return;
-                    }
-                    throw std::runtime_error("flag11 需要 mqtt_operation=get_status|configure");
-                }
-
-                if (flag_num == 12) {
-                    if (!pipe->geo()) throw std::runtime_error("geo 节点不可用");
-                    auto cfg = pipe->geo()->config();
-                    cfg.base_hfov = json_get_double(body, "base_hfov", cfg.base_hfov);
-                    cfg.target_alt = json_get_double(body, "target_alt", cfg.target_alt);
-                    cfg.max_pose_age_ms = json_get_double(body, "max_pose_age_ms", cfg.max_pose_age_ms);
-                    const std::string anchor = json_get_string(body, "pixel_anchor");
-                    if (!anchor.empty()) cfg.pixel_anchor = anchor;
-                    cfg.enabled = json_get_bool(body, "enabled", true);
-                    pipe->geo()->configure(cfg);
-                    pipe->geo()->set_enabled(cfg.enabled);
-                    const std::string sn = json_get_string(body, "device_sn");
-                    if (!sn.empty()) pipe->geo()->set_device_sn(sn);
-                    pipe->sync_event_sink_config();
-                    auto snap = pipe->geo()->snapshot();
-                    res.set_content(
-                        "{\"status\":\"geo_updated\",\"geo_status\":\"" +
-                            json_escape(snap.status) +
-                            "\",\"ws_port\":" +
-                            std::to_string(EventHub::instance().ws_port()) + "}",
-                        "application/json");
-                    return;
-                }
-#else
-                if (flag_num == 11 || flag_num == 12) {
-                    throw std::runtime_error("本构建未启用 MQTT/geo，请安装 libmosquittopp-dev libjsoncpp-dev 后 -DVP_WITH_MQTT=ON");
-                }
-#endif
 
                 throw std::runtime_error("不支持的 flag: " + std::to_string(flag_num));
             } catch (const std::exception& e) {

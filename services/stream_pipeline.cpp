@@ -13,9 +13,6 @@
 
 #include "../objects/vp_frame_meta.h"
 #include "../utils/logger/vp_logger.h"
-#ifdef VP_WITH_MQTT
-#include "../telemetry/mqtt_module.h"
-#endif
 
 namespace vp_services {
 namespace {
@@ -61,32 +58,18 @@ void StreamPipeline::sync_event_sink_config() {
         cfg.image_url_prefix = p;
     }
     cfg.track_enabled = track_ && track_->enabled();
-#ifdef VP_WITH_MQTT
-    cfg.geo_enabled = geo_ && geo_->enabled();
-#else
     cfg.geo_enabled = false;
-#endif
     cfg.enabled = true;
     event_sink_->configure(cfg);
 }
 
-// 从 track 往后重新挂线（geo 可选）。调用前须持 graph_mutex_。
+// 从 track 往后重新挂线。调用前须持 graph_mutex_。
 void StreamPipeline::rewire_locked() {
-#ifdef VP_WITH_MQTT
-    if (geo_) geo_->detach();
-#endif
     if (draw_) draw_->detach();
     if (event_sink_) event_sink_->detach();
     if (des_) des_->detach();
 
-    std::shared_ptr<vp_nodes::vp_node> tail = track_;
-#ifdef VP_WITH_MQTT
-    if (geo_) {
-        geo_->attach_to({tail});
-        tail = geo_;
-    }
-#endif
-    draw_->attach_to({tail});
+    draw_->attach_to({track_});
     event_sink_->attach_to({draw_});
     des_->attach_to({event_sink_});
     sync_event_sink_config();
@@ -165,9 +148,6 @@ void StreamPipeline::teardown_nodes() {
     // 下游按拓扑顺序析构：各自 deinitialized() 会 join 工作线程
     infer_.reset();
     track_.reset();
-#ifdef VP_WITH_MQTT
-    geo_.reset();
-#endif
     draw_.reset();
     event_sink_.reset();
     des_.reset();
@@ -282,14 +262,6 @@ void StreamPipeline::start_sync() {
             options_.gpu_id, options_.conf, options_.nms);
         track_ = std::make_shared<vp_nodes::vp_centroid_track_node>(
             "track_" + std::to_string(options_.channel));
-#ifdef VP_WITH_MQTT
-        geo_ = std::make_shared<vp_nodes::vp_geo_node>(
-            "geo_" + std::to_string(options_.channel),
-            options_.output_url,
-            options_.device_sn,
-            mqtt_module::getMQTTService());
-        geo_->set_enabled(false);
-#endif
         draw_ = std::make_shared<vp_nodes::vp_box_draw_node>(
             "draw_" + std::to_string(options_.channel));
 
@@ -333,13 +305,7 @@ void StreamPipeline::start_sync() {
                 " pull=" + options_.input_url +
                 " push=" + des_->to_string() +
                 " model=" + options_.model_path +
-                " classes=" + std::to_string(options_.class_names.size())
-#ifdef VP_WITH_MQTT
-                + " mqtt=on"
-#else
-                + " mqtt=off"
-#endif
-        );
+                " classes=" + std::to_string(options_.class_names.size()));
         src_->start();
         phase_.store(PipePhase::Running);
     } catch (...) {

@@ -5,7 +5,7 @@
  * @brief vp_service HTTP 控制面（独立线程 listen）。
  *
  * POST / 按 flag 分发：
- *   0 开流 / 1 停流 / 2 热切模型 / 7 跟踪开关 / 11·12 MQTT+geo（可选）
+ *   0 开流 / 1 停流 / 2 热切模型 / 7 跟踪开关
  *
  * GET：
  *   /health /streams /models /event/latest /sse|/events /files

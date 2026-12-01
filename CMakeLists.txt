@@ -1,8 +1,8 @@
 #[[
     VideoPipe relay: RTSP/RTMP/UDP/FFmpeg protocol nodes stay in the library.
     vp_relay: pull -> YOLO -> draw -> RTMP.
-    vp_service: pull -> YOLO -> track -> [geo] -> draw -> event_sink -> RTMP
-                + HTTP/WS/SSE (optional MQTT/geo via VP_WITH_MQTT).
+    vp_service: pull -> YOLO -> track -> draw -> event_sink -> RTMP
+                + HTTP/WS/SSE.
 
     prepare in advance:
     1. OpenCV >= 4.6 (built with GStreamer support)
@@ -24,7 +24,6 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/libs)
 
 # optional for build, modify values when configure the project using 'cmake -DVP_WITH_FFMPEG=ON ..'
 option(VP_WITH_FFMPEG "prepared FFMPEG or not? (enables nodes/ffio: vp_ff_src_node / vp_ff_des_node)" OFF)
-option(VP_WITH_MQTT "MQTT telemetry + geo node (mosquitto/jsoncpp)" ON)
 
 # OpenCV required
 find_package(OpenCV REQUIRED)
@@ -116,31 +115,6 @@ file(GLOB_RECURSE INFERENCE "${CMAKE_CURRENT_SOURCE_DIR}/inference/*.cpp")
 file(GLOB_RECURSE DRAW "${CMAKE_CURRENT_SOURCE_DIR}/draw/*.cpp")
 file(GLOB_RECURSE BUSINESS "${CMAKE_CURRENT_SOURCE_DIR}/business/*.cpp")
 file(GLOB_RECURSE SERVICES "${CMAKE_CURRENT_SOURCE_DIR}/services/*.cpp")
-
-# MQTT / 地理坐标：依赖 mosquitto + jsoncpp。找不到库时自动关掉，不挡主链路编译。
-set(VP_MQTT_READY OFF)
-if(VP_WITH_MQTT)
-    find_path(VP_JSONCPP_INCLUDE json/json.h
-              HINTS /usr/include/jsoncpp /usr/include)
-    find_library(VP_JSONCPP_LIBRARY jsoncpp)
-    find_library(VP_MOSQUITTO_LIBRARY mosquitto)
-    find_library(VP_MOSQUITTOPP_LIBRARY mosquittopp)
-    if(VP_JSONCPP_INCLUDE AND VP_JSONCPP_LIBRARY AND VP_MOSQUITTO_LIBRARY AND VP_MOSQUITTOPP_LIBRARY)
-        set(VP_MQTT_READY ON)
-        include_directories(${VP_JSONCPP_INCLUDE})
-        list(APPEND VP_DEPEND_LIBS ${VP_JSONCPP_LIBRARY} ${VP_MOSQUITTOPP_LIBRARY} ${VP_MOSQUITTO_LIBRARY})
-        list(APPEND VP_CPPS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/telemetry/mqtt_module.cpp")
-        add_compile_definitions(VP_WITH_MQTT)
-        message(STATUS "MQTT/geo: ON (${VP_MOSQUITTOPP_LIBRARY})")
-    else()
-        message(WARNING "MQTT/geo requested but mosquitto/jsoncpp not found; building without it. "
-                        "Install: sudo apt-get install libmosquittopp-dev libmosquitto-dev libjsoncpp-dev")
-        set(VP_WITH_MQTT OFF CACHE BOOL "MQTT telemetry + geo node (mosquitto/jsoncpp)" FORCE)
-    endif()
-endif()
-if(NOT VP_MQTT_READY)
-    list(FILTER BUSINESS EXCLUDE REGEX "vp_geo_node\\.cpp$")
-endif()
 
 list(APPEND VP_CPPS_SOURCES ${NODES} ${OBJECTS} ${UTILS} ${INFERENCE} ${DRAW} ${BUSINESS} ${SERVICES})
 # GLOB 不会自动感知新建文件；显式补上，避免未重跑 cmake 时链接 undefined reference

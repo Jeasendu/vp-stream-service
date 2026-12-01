@@ -5,7 +5,7 @@
  * @brief 单路视频分析管线 + 多路注册表。
  *
  * 管线顺序：
- *   src → yolo → track → [geo] → draw → event_sink → rtmp_des
+ *   src → yolo → track → draw → event_sink → rtmp_des
  *
  * 约定：
  * - 业务主键是 output_url（不是 push_url）
@@ -26,9 +26,6 @@
 
 #include "../business/vp_centroid_track_node.h"
 #include "../business/vp_event_sink_node.h"
-#ifdef VP_WITH_MQTT
-#include "../business/vp_geo_node.h"
-#endif
 #include "../draw/vp_box_draw_node.h"
 #include "../inference/vp_yolo11_ort_node.h"
 #include "../nodes/vp_rtmp_des_node.h"
@@ -114,9 +111,6 @@ namespace vp_services {
         std::shared_ptr<vp_nodes::vp_yolo11_ort_node> infer() const { return infer_; }
         std::shared_ptr<vp_nodes::vp_centroid_track_node> track() const { return track_; }
         std::shared_ptr<vp_nodes::vp_event_sink_node> event_sink() const { return event_sink_; }
-#ifdef VP_WITH_MQTT
-        std::shared_ptr<vp_nodes::vp_geo_node> geo() const { return geo_; }
-#endif
 
     private:
         void start_sync();                 ///< 同步建图（仅由 start_async 线程调用）
@@ -149,9 +143,6 @@ namespace vp_services {
         std::shared_ptr<vp_nodes::vp_src_node> src_;
         std::shared_ptr<vp_nodes::vp_yolo11_ort_node> infer_;
         std::shared_ptr<vp_nodes::vp_centroid_track_node> track_;
-#ifdef VP_WITH_MQTT
-        std::shared_ptr<vp_nodes::vp_geo_node> geo_;
-#endif
         std::shared_ptr<vp_nodes::vp_box_draw_node> draw_;
         std::shared_ptr<vp_nodes::vp_event_sink_node> event_sink_;
         std::shared_ptr<vp_nodes::vp_rtmp_des_node> des_;
