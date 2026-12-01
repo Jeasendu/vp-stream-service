@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VideoPipe 控制台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <span class="mark"></span>
+        <div>
+          <h1>VideoPipe</h1>
+          <p>检测 · 跟踪 · 事件推送</p>
+        </div>
+      </div>
+      <div class="conn">
+        <label>
+          服务地址
+          <input id="apiBase" type="text" spellcheck="false" placeholder="http://127.0.0.1:8085" />
+        </label>
+        <button type="button" id="btnConnect" class="btn primary">连接</button>
+        <div id="healthPill" class="pill muted">未连接</div>
+      </div>
+      <p id="fileHint" class="file-hint" hidden>
+        当前是本地文件打开。推荐用服务页
+        <a href="http://127.0.0.1:8085/console/">http://127.0.0.1:8085/console/</a>
+        （同源，最稳）。若坚持用本页，请确认已连上 vp_service，并填写正确服务地址后点「连接」。
+      </p>
+    </header>
+
+    <main class="grid">
+      <section class="panel start-panel">
+        <div class="panel-head">
+          <h2>开流</h2>
+          <span class="hint">flag0 · 异步返回 push_url</span>
+        </div>
+        <form id="startForm" class="form">
+          <label>拉流 video_file
+            <input name="video_file" required spellcheck="false"
+              placeholder="rtmp://…/in 或 rtsp://…" />
+          </label>
+          <label>推流基址 output_url
+            <input name="output_url" required spellcheck="false"
+              placeholder="rtmp://…/out1" />
+          </label>
+          <label>task_id
+            <input name="task_id" required placeholder="demo1" />
+          </label>
+          <label>模型 model_id
+            <select name="model_id" id="modelSelect">
+              <option value="">（使用服务默认）</option>
+            </select>
+          </label>
+          <label>device_sn（可选）
+            <input name="device_sn" placeholder="设备序列号" />
+          </label>
+          <button type="submit" class="btn primary wide">启动管线</button>
+        </form>
+        <pre id="startResult" class="code" hidden></pre>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>当前流</h2>
+          <div class="panel-head-right">
+            <span class="hint">每路含 MJPEG 预览</span>
+            <button type="button" id="btnRefreshStreams" class="btn ghost">刷新</button>
+          </div>
+        </div>
+        <div id="streamList" class="stream-list">
+          <p class="empty">连接服务后显示多路状态与画面</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>模型目录</h2>
+          <button type="button" id="btnRefreshModels" class="btn ghost">刷新</button>
+        </div>
+        <div id="modelList" class="model-list">
+          <p class="empty">等待 /models</p>
+        </div>
+      </section>
+
+      <section class="panel events-panel">
+        <div class="panel-head">
+          <h2>事件流</h2>
+          <div class="event-tools">
+            <label class="inline">
+              <input type="radio" name="eventSrc" value="sse" checked /> SSE
+            </label>
+            <label class="inline">
+              <input type="radio" name="eventSrc" value="ws" /> WebSocket
+            </label>
+            <button type="button" id="btnClearEvents" class="btn ghost">清空</button>
+          </div>
+        </div>
+        <div id="eventFeed" class="event-feed"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="streamDlg">
+    <form method="dialog" class="dlg" id="streamActionForm">
+      <h3 id="dlgTitle">流操作</h3>
+      <p id="dlgMeta" class="muted"></p>
+      <label>切换模型
+        <select id="dlgModel"></select>
+      </label>
+      <div class="dlg-actions">
+        <button type="button" id="dlgSwitch" class="btn primary">热切模型</button>
+        <button type="button" id="dlgTrackOn" class="btn">开跟踪</button>
+        <button type="button" id="dlgTrackOff" class="btn">关跟踪</button>
+        <button type="button" id="dlgStop" class="btn danger">停流</button>
+        <button value="cancel" class="btn ghost">关闭</button>
+      </div>
+      <pre id="dlgResult" class="code" hidden></pre>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

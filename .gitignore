@@ -1,0 +1,60 @@
+# ---- 构建产物 ----
+build/
+cmake-build-*/
+out/
+*.o
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+compile_commands.json
+.ninja_deps
+.ninja_log
+build.ninja
+
+# ---- 运行日志 / 缓存 ----
+log/
+logs/
+*.log
+.cache/
+*.registry
+GST_DEBUG*
+
+# ---- 本地 / 工具目录 ----
+.workbuddy/
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# ---- 模型权重（体积大，请自行放置；保留 .names）----
+models/*.onnx
+models/*.engine
+models/*.trt
+models/*.pt
+models/*.pth
+!models/*.names
+!models/README.md
+
+# ---- 运行期事件存图（task_id 目录下的 jpg）----
+*.jpg
+*.jpeg
+!frontend/**
+
+# ---- 临时探测 / 本地脚本产物 ----
+tmp_*
+/tmp/
+
+# ---- 环境与密钥 ----
+.env
+.env.*
+*.pem
+credentials.json
